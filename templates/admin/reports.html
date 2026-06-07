@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <a href="/admin/checkpoints">Checkpoints</a>
+        <a href="/admin/reports" style="color: #38bdf8;">Reports</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom:24px;">📊 Reports & Check-ins</h1>
+
+<!-- Stats cards -->
+<div class="stats">
+    <div class="stat-card">
+        <div class="number">{{ total }}</div>
+        <div class="label">Filtered Check-ins</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ stats_cp|length }}</div>
+        <div class="label">Active Checkpoints</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ stats_user|length }}</div>
+        <div class="label">Active Users</div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card">
+    <h2>Filters</h2>
+    <form method="GET" action="/admin/reports" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+        <div>
+            <label>Checkpoint</label>
+            <select name="cp_id">
+                <option value="">All</option>
+                {% for cp in all_checkpoints %}
+                <option value="{{ cp.id }}" {% if cp_id == cp.id|string %}selected{% endif %}>{{ cp.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>User</label>
+            <select name="user_id">
+                <option value="">All</option>
+                {% for u in all_users %}
+                <option value="{{ u.id }}" {% if user_id == u.id|string %}selected{% endif %}>{{ u.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>From Date</label>
+            <input type="date" name="date_from" value="{{ date_from }}">
+        </div>
+        <div>
+            <label>To Date</label>
+            <input type="date" name="date_to" value="{{ date_to }}">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="/admin/reports" class="btn btn-outline">Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- Export -->
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <h2 style="margin:0;">Export & Send</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/admin/export/checkins.csv?cp_id={{ cp_id }}&user_id={{ user_id }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-success">📥 CSV (Filtered)</a>
+            <a href="/admin/export/checkins.csv" class="btn btn-outline">📥 All</a>
+            <form method="POST" action="/admin/reports/wordpress" style="display:inline;">
+                <input type="hidden" name="cp_id" value="{{ cp_id }}">
+                <input type="hidden" name="user_id" value="{{ user_id }}">
+                <input type="hidden" name="date_from" value="{{ date_from }}">
+                <input type="hidden" name="date_to" value="{{ date_to }}">
+                <button type="submit" class="btn btn-primary">📝 Export to WordPress</button>
+            </form>
+            <form method="POST" action="/admin/reports/sftp" style="display:inline;">
+                <input type="hidden" name="cp_id" value="{{ cp_id }}">
+                <input type="hidden" name="user_id" value="{{ user_id }}">
+                <input type="hidden" name="date_from" value="{{ date_from }}">
+                <input type="hidden" name="date_to" value="{{ date_to }}">
+                <button type="submit" class="btn btn-outline">📤 Export via SFTP</button>
+            </form>
+            <form method="POST" action="/admin/reports/email" style="display:inline;flex:1;min-width:450px;">
+                <input type="hidden" name="cp_id" value="{{ cp_id }}">
+                <input type="hidden" name="user_id" value="{{ user_id }}">
+                <input type="hidden" name="date_from" value="{{ date_from }}">
+                <input type="hidden" name="date_to" value="{{ date_to }}">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <select name="email_to" style="flex:1;margin:0;padding:8px;min-width:150px;">
+                        <option value="">Select user or type email...</option>
+                        {% for u in all_users %}
+                        {% if u.email %}
+                        <option value="{{ u.email }}">{{ u.name }} ({{ u.email }})</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                    <input type="email" name="email_custom" placeholder="or custom email"
+                           style="flex:1;margin:0;padding:8px;min-width:150px;">
+                    <select name="format" style="margin:0;padding:8px;">
+                        <option value="html">HTML</option>
+                        <option value="pdf">PDF</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="white-space:nowrap;">📧 Send</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Stats by checkpoint -->
+<div class="card">
+    <h2>By Checkpoint</h2>
+    {% if stats_cp %}
+    <table>
+        <thead><tr><th>Checkpoint</th><th>Check-ins</th></tr></thead>
+        <tbody>
+            {% for s in stats_cp %}
+            <tr>
+                <td>{{ s.name }}</td>
+                <td><strong>{{ s.cnt }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;">No check-ins yet.</p>
+    {% endif %}
+</div>
+
+<!-- Stats by user -->
+<div class="card">
+    <h2>By User</h2>
+    {% if stats_user %}
+    <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Check-ins</th></tr></thead>
+        <tbody>
+            {% for s in stats_user %}
+            <tr>
+                <td>{{ s.name }}</td>
+                <td>{{ s.email or '-' }}</td>
+                <td><strong>{{ s.cnt }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;">No data.</p>
+    {% endif %}
+</div>
+
+<!-- Daily activity -->
+{% if daily %}
+<div class="card">
+    <h2>Activity (Last 30 Days)</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; max-height:200px; overflow-x:auto; padding:8px 0;">
+        {% for d in daily %}
+        <div style="text-align:center; min-width:40px;">
+            <div style="font-size:0.7rem; color:#64748b; margin-bottom:4px;">{{ d.day|replace('-', '.') }}</div>
+            <div style="background:#3b82f6; color:white; border-radius:4px; padding:4px 8px; min-width:30px; font-size:0.8rem;">{{ d.cnt }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Check-in log -->
+<div class="card">
+    <h2>Check-in Log ({{ total }} total)</h2>
+    {% if checkins %}
+    <table>
+        <thead>
+            <tr><th>User</th><th>Checkpoint</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+            {% for ci in checkins[:50] %}
+            <tr>
+                <td><strong>{{ ci.name }}</strong> {% if ci.email %}<span style="color:#64748b;font-size:0.85rem;">({{ ci.email }})</span>{% endif %}</td>
+                <td>{{ ci.cp_name }}</td>
+                <td>{{ ci.checked_in_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if checkins|length > 50 %}
+    <p style="color:#64748b;margin-top:12px;text-align:center;">Showing first 50 of {{ total }}. Use CSV export for full data.</p>
+    {% endif %}
+    {% else %}
+    <p style="color:#64748b;">No check-ins found.</p>
+    {% endif %}
+</div>
+{% endblock %}

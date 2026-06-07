@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint QR</div>
+    <nav>
+        {% if user_id %}
+        <a href="/user">Dashboard</a>
+        <a href="/logout" style="color: #ef4444;">Logout ({{ user.name }})</a>
+        {% else %}
+        <a href="/login">Login</a>
+        <a href="/admin/login">Admin</a>
+        {% endif %}
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 24px;">
+    {% if user_id %}Welcome, {{ user.name }}{% else %}Dashboard{% endif %}
+</h1>
+
+{% if user_id %}
+<!-- User Stats -->
+<div class="stats">
+    <div class="stat-card">
+        <div class="number">{{ user_checkpoints|length }}</div>
+        <div class="label">My Checkpoints</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ all_checkpoints|length }}</div>
+        <div class="label">Total Checkpoints</div>
+    </div>
+</div>
+
+<!-- My Checkpoints -->
+<div class="card">
+    <h2>📍 My Checkpoints</h2>
+    {% if user_checkpoints %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Location</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cp in user_checkpoints %}
+            <tr>
+                <td><strong>{{ cp.name }}</strong></td>
+                <td>{{ cp.location or '-' }}</td>
+                <td>
+                    <a href="/checkin/{{ cp.id }}" class="btn btn-sm btn-primary">Check In</a>
+                    <a href="/qr/{{ cp.id }}.png" class="btn btn-sm btn-outline" download>⬇ QR</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #64748b;">You are not assigned to any checkpoints yet.</p>
+    {% endif %}
+</div>
+
+<!-- Role Info -->
+<div class="card">
+    <h2>👤 Your Role</h2>
+    <p>
+        <span style="background: #1e3a5f; padding: 4px 12px; border-radius: 12px; font-size: 0.9rem;">
+            {{ user.role }}
+        </span>
+        <span style="color: #64748b; margin-left: 8px;">
+            {% if user.role == 'view' %}View only access{% elif user.role == 'manage' %}Can manage checkpoints{% else %}Full admin access{% endif %}
+        </span>
+    </p>
+</div>
+
+{% else %}
+<!-- Not logged in -->
+<div class="card">
+    <h2>Login Required</h2>
+    <p style="color: #94a3b8; margin-bottom: 16px;">Please login to access your checkpoints.</p>
+    <a href="/login" class="btn btn-primary">Login</a>
+</div>
+{% endif %}
+{% endblock %}

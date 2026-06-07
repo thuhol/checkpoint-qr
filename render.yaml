@@ -1,0 +1,25 @@
+# Render.com Deployment Configuration
+# https://render.com
+
+# Web Service Settings:
+#   Name: checkpoint-qr
+#   Root Dir: .
+#   Build Command: pip install -r requirements.txt
+#   Start Command: gunicorn -b 0.0.0.0:$PORT app:app
+#   Instance Type: Free
+#   Disk: checkpoint.db (persistent)
+
+# Environment Variables:
+#   SECRET_KEY: <generate-random>
+#   FLASK_ENV: production
+#   ADMIN_USERNAME: admin
+#   ADMIN_PASSWORD: <your-secure-password>
+
+# Features:
+#   - User management with roles (member/view/manage/admin)
+#   - Checkpoint management with QR codes & pictures
+#   - Check-in system with user assignment
+#   - Reports with email export (HTML/PDF with charts)
+#   - Custom HTML pages
+#   - SMTP email notifications
+#   - Admin settings (password/username change, SMTP config)

@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Manage Checkpoints{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <a href="/admin/checkpoints" style="color: #38bdf8;">Checkpoints</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <h1>Checkpoints ({{ checkpoints|length }})</h1>
+    <button class="btn btn-primary" onclick="openModal('addModal')">+ Add Checkpoint</button>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Location</th>
+                <th>Assigned Users</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cp in checkpoints %}
+            <tr>
+                <td><strong>{{ cp.name }}</strong>
+                    {% if cp.description %}
+                    <div style="font-size:0.8rem;color:#64748b;">{{ cp.description[:50] }}{% if cp.description|length > 50 %}...{% endif %}</div>
+                    {% endif %}
+                </td>
+                <td>{{ cp.location or '-' }}</td>
+                <td>
+                    {% if cp.assigned %}
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                        {% for u in cp.assigned[:5] %}
+                        <span style="background:#1e3a5f;padding:2px 8px;border-radius:12px;font-size:0.75rem;">{{ u.name }}</span>
+                        {% endfor %}
+                        {% if cp.assigned|length > 5 %}
+                        <span style="color:#64748b;font-size:0.75rem;">+{{ cp.assigned|length - 5 }} more</span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <span style="color:#64748b;">No users</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline" onclick='openResetModal({{ cp.id }}, "{{ cp.name }}")'>🔄 Reset</button>
+                    <button class="btn btn-sm btn-outline" onclick='openEditModal({{ cp | tojson }})'>Edit</button>
+                    <a href="/qr/{{ cp.id }}.png" class="btn btn-sm btn-outline" download>⬇ QR</a>
+                    <form method="POST" action="/admin/checkpoints/{{ cp.id }}/delete" style="display:inline;"
+                          onsubmit="return confirm('Delete this checkpoint and all its check-ins?')">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            {% if not checkpoints %}
+            <tr><td colspan="4" style="text-align: center; color: #64748b;">No checkpoints yet. Create one to get started!</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Checkpoint Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal" style="max-width:600px;">
+        <h3>Add New Checkpoint</h3>
+        <form method="POST" action="/admin/checkpoints/add" enctype="multipart/form-data">
+            <label>Name *</label>
+            <input type="text" name="name" required placeholder="e.g. Building A Entrance">
+            <label>Description</label>
+            <textarea name="description" rows="2" placeholder="Optional description..."></textarea>
+            <label>Location</label>
+            <input type="text" name="location" placeholder="e.g. Floor 1, Gate 3">
+            <label>Picture (optional)</label>
+            <input type="file" name="picture" accept="image/*" style="margin-top:4px;">
+            <div id="addPicturePreview" style="margin-top:8px;"></div>
+
+            <label style="margin-top:12px;">Assign Users</label>
+            <div style="background:#0f172a;border:1px solid #475569;border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:12px;">
+                {% for u in all_users %}
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;">
+                    <input type="checkbox" name="user_ids" value="{{ u.id }}" style="width:auto;margin:0;">
+                    <span style="color:#e2e8f0;">{{ u.name }}</span>
+                    {% if u.email %}<span style="color:#64748b;font-size:0.8rem;">({{ u.email }})</span>{% endif %}
+                </label>
+                {% endfor %}
+                {% if not all_users %}
+                <p style="color:#64748b;font-size:0.85rem;padding:8px 0;">No users yet. <a href="/admin/users">Add users →</a></p>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Checkpoint</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Checkpoint Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal" style="max-width:600px;">
+        <h3>Edit Checkpoint</h3>
+        <form id="editForm" method="POST" enctype="multipart/form-data">
+            <input type="hidden" id="editCpId">
+            <input type="hidden" id="editDeletePicture" name="delete_picture" value="false">
+            <label>Name *</label>
+            <input type="text" id="editName" name="name" required>
+            <label>Description</label>
+            <textarea id="editDescription" name="description" rows="2"></textarea>
+            <label>Location</label>
+            <input type="text" id="editLocation" name="location">
+            <label>Picture (optional)</label>
+            <div id="editCurrentPicture" style="margin-bottom:4px;"></div>
+            <input type="file" id="editPicture" name="picture" accept="image/*" style="margin-top:4px;">
+            <div id="editPicturePreview" style="margin-top:8px;"></div>
+
+            <label style="margin-top:12px;">Assign Users</label>
+            <div id="editUsers" style="background:#0f172a;border:1px solid #475569;border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:12px;"></div>
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- Reset Checkpoint Modal -->
+<div class="modal-overlay" id="resetModal">
+    <div class="modal">
+        <h3>🔄 Reset Checkpoint</h3>
+        <p style="color: #94a3b8; margin-bottom: 16px;">
+            Reset <strong id="resetCpName"></strong>
+        </p>
+        <form id="resetForm" method="POST">
+            <input type="hidden" id="resetCpId">
+            <label>Reset mode:</label>
+            <select name="mode" style="margin-bottom: 16px;">
+                <option value="checkins">Clear check-ins only (keep user assignments)</option>
+                <option value="all">Full reset (clear check-ins + user assignments)</option>
+            </select>
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('resetModal')">Cancel</button>
+                <button type="submit" class="btn btn-danger">Reset</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openModal(id) {
+    document.getElementById(id).classList.add('active');
+}
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+// All users for edit modal
+const allUsers = {{ all_users | tojson }};
+
+// Picture preview
+document.querySelector('#addModal input[name="picture"]').addEventListener('change', function(e) {
+    var preview = document.getElementById('addPicturePreview');
+    preview.innerHTML = '';
+    if (e.target.files && e.target.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+            preview.innerHTML = '<img src="' + ev.target.result + '" style="max-width:200px;border-radius:8px;border:2px solid #334155;">';
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+});
+
+document.getElementById('editPicture').addEventListener('change', function(e) {
+    var preview = document.getElementById('editPicturePreview');
+    preview.innerHTML = '';
+    if (e.target.files && e.target.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+            preview.innerHTML = '<img src="' + ev.target.result + '" style="max-width:200px;border-radius:8px;border:2px solid #334155;">';
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+});
+
+function openEditModal(cp) {
+    document.getElementById('editCpId').value = cp.id;
+    document.getElementById('editName').value = cp.name;
+    document.getElementById('editDescription').value = cp.description || '';
+    document.getElementById('editLocation').value = cp.location || '';
+    document.getElementById('editForm').action = `/admin/checkpoints/${cp.id}/edit`;
+    document.getElementById('editPicturePreview').innerHTML = '';
+    document.getElementById('editPicture').value = '';
+
+    // Show current picture
+    var currentDiv = document.getElementById('editCurrentPicture');
+    var deleteField = document.getElementById('editDeletePicture');
+    if (cp.picture) {
+        currentDiv.innerHTML = '<img src="/static/checkpoints/' + cp.picture + '" style="max-width:150px;border-radius:8px;border:2px solid #334155;">';
+        deleteField.value = 'false';
+        // Add delete button after the image
+        var btn = document.createElement('a');
+        btn.href = '#';
+        btn.textContent = ' Delete';
+        btn.style.cssText = 'color:#ef4444;font-size:0.8rem;';
+        btn.onclick = function(e) {
+            e.preventDefault();
+            if (confirm('Delete this picture?')) {
+                deleteField.value = 'true';
+                currentDiv.innerHTML = '<span style="color:#64748b;font-size:0.8rem;">Picture will be deleted on save</span>';
+            }
+            return false;
+        };
+        currentDiv.appendChild(btn);
+    } else {
+        currentDiv.innerHTML = '';
+        deleteField.value = 'false';
+    }
+
+    // Build user checkboxes
+    const assigned = (cp.assigned || []).map(u => u.id);
+    const container = document.getElementById('editUsers');
+    container.innerHTML = allUsers.length === 0
+        ? '<p style="color:#64748b;font-size:0.85rem;padding:8px 0;">No users yet. <a href="/admin/users">Add users →</a></p>'
+        : allUsers.map(u => {
+            const checked = assigned.includes(u.id) ? 'checked' : '';
+            const email = u.email ? `<span style="color:#64748b;font-size:0.8rem;">(${u.email})</span>` : '';
+            return `<label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;">
+                <input type="checkbox" name="user_ids" value="${u.id}" style="width:auto;margin:0;" ${checked}>
+                <span style="color:#e2e8f0;">${u.name}</span>${email}
+            </label>`;
+        }).join('');
+
+    openModal('editModal');
+}
+
+function openResetModal(id, name) {
+    document.getElementById('resetCpId').value = id;
+    document.getElementById('resetCpName').textContent = name;
+    document.getElementById('resetForm').action = `/admin/checkpoints/${id}/reset`;
+    openModal('resetModal');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', (e) => {
+        if (e.target === el) el.classList.remove('active');
+    });
+});
+</script>
+{% endblock %}

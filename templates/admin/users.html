@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users" style="color: #38bdf8;">Users</a>
+        <a href="/admin/checkpoints">Checkpoints</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <h1>Users ({{ users|length }})</h1>
+    <button class="btn btn-primary" onclick="openModal('addModal')">+ Add User</button>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td><strong>{{ user.name }}</strong></td>
+                <td>{{ user.email or '-' }}</td>
+                <td>{{ user.phone or '-' }}</td>
+                <td><span style="background: #1e3a5f; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem;">{{ user.role }}</span></td>
+                <td style="color: #64748b; font-size: 0.85rem;">{{ user.created_at }}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline" onclick='openEditModal({{ user | tojson }})'>Edit</button>
+                    <form method="POST" action="/admin/users/{{ user.id }}/delete" style="display: inline;"
+                          onsubmit="return confirm('Delete this user?')">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            {% if not users %}
+            <tr><td colspan="6" style="text-align: center; color: #64748b;">No users yet.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <h3>Add New User</h3>
+        <form method="POST" action="/admin/users/add">
+            <label>Name *</label>
+            <input type="text" name="name" required>
+            <label>Email</label>
+            <input type="email" name="email">
+            <label>Phone</label>
+            <input type="text" name="phone">
+            <label>Role</label>
+            <select name="role">
+                <option value="member">Member</option>
+                <option value="view">View Only</option>
+                <option value="manage">Manager</option>
+                <option value="admin">Admin</option>
+            </select>
+
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Leave blank to skip">
+            <p style="color:#64748b;font-size:0.8rem;margin-bottom:12px;">
+                Users need a password to login to the system
+            </p>
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add User</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h3>Edit User</h3>
+        <form id="editForm" method="POST">
+            <input type="hidden" id="editUserId">
+            <label>Name *</label>
+            <input type="text" id="editName" name="name" required>
+            <label>Email</label>
+            <input type="email" id="editEmail" name="email">
+            <label>Phone</label>
+            <input type="text" id="editPhone" name="phone">
+            <label>Role</label>
+            <select id="editRole" name="role">
+                <option value="member">Member</option>
+                <option value="view">View Only</option>
+                <option value="manage">Manager</option>
+                <option value="admin">Admin</option>
+            </select>
+
+            <label>New Password</label>
+            <input type="password" name="password" placeholder="Leave blank to keep current">
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openModal(id) {
+    document.getElementById(id).classList.add('active');
+}
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+function openEditModal(user) {
+    document.getElementById('editUserId').value = user.id;
+    document.getElementById('editName').value = user.name;
+    document.getElementById('editEmail').value = user.email || '';
+    document.getElementById('editPhone').value = user.phone || '';
+    document.getElementById('editRole').value = user.role;
+    document.getElementById('editForm').action = `/admin/users/${user.id}/edit`;
+    openModal('editModal');
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', (e) => {
+        if (e.target === el) el.classList.remove('active');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <a href="/admin/checkpoints">Checkpoints</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 24px;">Dashboard</h1>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="number">{{ users|length }}</div>
+        <div class="label">Total Users</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ checkpoints|length }}</div>
+        <div class="label">Checkpoints</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ total_checkins }}</div>
+        <div class="label">Total Check-ins</div>
+    </div>
+</div>
+
+<!-- QR Codes Section -->
+<div class="card">
+    <h2>📱 QR Codes</h2>
+    <div class="qr-grid" id="qrGrid">
+        {% for cp in checkpoints %}
+        <div class="qr-card" id="qr-card-{{ cp.id }}">
+            <div class="name">{{ cp.name }}</div>
+            <div class="url">{{ request.host_url }}checkin/{{ cp.id }}</div>
+            <div class="qr-placeholder" data-cp-id="{{ cp.id }}">
+                <div style="padding: 40px; color: #64748b;">Loading...</div>
+            </div>
+            <a href="/qr/{{ cp.id }}.png" class="btn btn-sm btn-outline" download>⬇ Download QR</a>
+        </div>
+        {% endfor %}
+        {% if not checkpoints %}
+        <p style="color: #64748b; grid-column: 1/-1; text-align: center;">
+            No checkpoints yet. <a href="/admin/checkpoints">Create one →</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Check-ins -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 style="margin: 0;">Recent Check-ins</h2>
+        <a href="/admin/export/checkins.csv" class="btn btn-sm btn-outline">📥 Export CSV</a>
+    </div>
+    {% if checkins %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Checkpoint</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ci in checkins[:20] %}
+            <tr>
+                <td>{{ ci.name }}</td>
+                <td>{{ ci.cp_name }}</td>
+                <td>{{ ci.checked_in_at }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #64748b;">No check-ins recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Load QR codes
+document.querySelectorAll('.qr-placeholder').forEach(el => {
+    const cpId = el.dataset.cpId;
+    fetch(`/api/checkpoints/${cpId}/qr`)
+        .then(r => r.json())
+        .then(data => {
+            el.innerHTML = `<img src="data:image/png;base64,${data.qr_base64}" alt="QR Code">`;
+        })
+        .catch(() => {
+            el.innerHTML = '<div style="padding: 20px; color: #ef4444;">Failed to load</div>';
+        });
+});
+</script>
+{% endblock %}

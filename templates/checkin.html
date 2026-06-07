@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Check In - {{ checkpoint.name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 480px; margin: 40px auto;">
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2rem; margin-bottom: 12px;">📍</div>
+        <h1 style="font-size: 1.5rem; margin-bottom: 8px;">{{ checkpoint.name }}</h1>
+        {% if checkpoint.picture %}
+        <div style="margin: 16px 0;">
+            <img src="/static/checkpoints/{{ checkpoint.picture }}" style="max-width:250px;max-height:250px;border-radius:12px;border:2px solid #334155;object-fit:cover;">
+        </div>
+        {% endif %}
+        {% if checkpoint.description %}
+        <p style="color: #94a3b8; margin-bottom: 8px;">{{ checkpoint.description }}</p>
+        {% endif %}
+        {% if checkpoint.location %}
+        <p style="color: #64748b; font-size: 0.85rem;">📌 {{ checkpoint.location }}</p>
+        {% endif %}
+
+        {% if assigned_users %}
+        <div style="text-align: left; margin-top: 24px;">
+            <form method="POST" action="/checkin/{{ checkpoint.id }}/submit">
+                <label style="font-size: 1rem; color: #94a3b8;">Select Your Name</label>
+                <select name="user_id" required style="font-size: 1rem; padding: 14px;">
+                    <option value="" disabled selected>— Select your name —</option>
+                    {% for user in assigned_users %}
+                    <option value="{{ user.id }}">
+                        {{ user.name }}
+                        {% if user.email %} ({{ user.email }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <label style="display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer;">
+                    <input type="checkbox" name="send_email" style="width:18px;height:18px;">
+                    <span style="color:#e2e8f0;font-size:0.9rem;">📧 Send me a check-in email</span>
+                </label>
+
+                <button type="submit" class="btn btn-success" style="width: 100%; padding: 14px;
+                        font-size: 1rem; justify-content: center; margin-top: 16px;">
+                    ✓ Check In
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <div style="text-align: left; margin-top: 24px;">
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color: #94a3b8;">Your Details</h3>
+            <form method="POST" action="/checkin/{{ checkpoint.id }}/submit">
+                <label>Name *</label>
+                <input type="text" name="name" placeholder="Enter your full name" required>
+
+                <label>Email</label>
+                <input type="email" name="email" placeholder="your@email.com">
+
+                <label>Mobile Number</label>
+                <input type="tel" name="phone" placeholder="+46 70 123 456 78">
+
+                <label style="display:flex;align-items:center;gap:10px;margin-top:8px;cursor:pointer;">
+                    <input type="checkbox" name="send_email" style="width:18px;height:18px;">
+                    <span style="color:#e2e8f0;font-size:0.9rem;">📧 Send me a check-in email</span>
+                </label>
+
+                <button type="submit" class="btn btn-success" style="width: 100%; padding: 14px;
+                        font-size: 1rem; justify-content: center; margin-top: 16px;">
+                    ✓ Check In
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

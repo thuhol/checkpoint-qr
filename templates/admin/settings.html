@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Email Settings{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <a href="/admin/checkpoints">Checkpoints</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/pages">Pages</a>
+        <a href="/admin/settings" style="color: #38bdf8;">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom:24px;">⚙️ Settings</h1>
+
+<div class="card">
+    <h2>🔐 Change Admin Password</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">Change the login credentials for the admin panel.</p>
+    <form method="POST" action="/admin/settings/change-password" style="max-width:500px;">
+        <label>Current Password</label>
+        <input type="password" name="current_password" required>
+
+        <label>New Password</label>
+        <input type="password" name="new_password" required minlength="4">
+
+        <label>Confirm New Password</label>
+        <input type="password" name="confirm_password" required minlength="4">
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            🔑 Change Password
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>👤 Change Admin Username</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">Change the admin login username.</p>
+    <form method="POST" action="/admin/settings/change-username" style="max-width:400px;">
+        <label>New Username</label>
+        <input type="text" name="new_username" required minlength="3" value="{{ current_admin_user }}">
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            💾 Save Username
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>SMTP Configuration</h2>
+    <form method="POST" style="max-width:600px;">
+        <label style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <input type="checkbox" name="smtp_enabled" style="width:20px;height:20px;margin:0;"
+                   {% if current.smtp_enabled %}checked{% endif %}>
+            <span style="font-size:1rem;color:#e2e8f0;">Enable Email Notifications</span>
+        </label>
+
+        <label>SMTP Server</label>
+        <input type="text" name="smtp_server" value="{{ current.smtp_server }}"
+               placeholder="smtp.gmail.com">
+
+        <label>SMTP Port</label>
+        <input type="number" name="smtp_port" value="{{ current.smtp_port }}" placeholder="587">
+
+        <label>SMTP Username</label>
+        <input type="text" name="smtp_user" value="{{ current.smtp_user }}"
+               placeholder="your-email@gmail.com">
+
+        <label>SMTP Password / App Password</label>
+        <input type="password" name="smtp_password" placeholder="Enter password">
+        <p style="color:#64748b;font-size:0.8rem;margin-bottom:12px;">
+            For Gmail: create an
+            <a href="https://myaccount.google.com/apppasswords" target="_blank">App Password</a>
+            (2FA required)
+        </p>
+
+        <label>From Address</label>
+        <input type="text" name="email_from" value="{{ current.email_from }}"
+               placeholder="Checkpoint QR &lt;your-email@gmail.com&gt;">
+
+        <label>Default Recipient</label>
+        <input type="email" name="email_to" value="{{ current.email_to }}"
+               placeholder="admin@example.com">
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            💾 Save Settings
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Test Email</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">Send a test email to verify your settings.</p>
+    <form method="POST" action="/admin/settings/test-email" style="max-width:400px;">
+        <label>Send to</label>
+        <input type="email" name="test_to" value="{{ current.email_to }}"
+               placeholder="your-email@example.com">
+        <button type="submit" class="btn btn-success">📧 Send Test Email</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Restart Server</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">After saving email settings, restart to apply them.</p>
+    <form method="POST" action="/admin/settings/restart">
+        <button type="submit" class="btn btn-outline">🔄 Restart Server</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>WordPress Export</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">Export check-ins as WordPress posts via REST API. <a href="https://wordpress.org/documentation/article/application-passwords/" target="_blank" style="color:#38bdf8;">How to get an Application Password</a></p>
+    <form method="POST" action="/admin/settings/wordpress" style="max-width:600px;">
+        <label style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <input type="checkbox" name="wp_enabled" style="width:20px;height:20px;margin:0;"
+                   {% if current.wp_enabled %}checked{% endif %}>
+            <span style="font-size:1rem;color:#e2e8f0;">Enable WordPress Export</span>
+        </label>
+
+        <label>WordPress Site URL</label>
+        <input type="url" name="wp_site_url" value="{{ current.wp_site_url }}"
+               placeholder="https://your-wordpress-site.com">
+
+        <label>WordPress Username</label>
+        <input type="text" name="wp_username" value="{{ current.wp_username }}"
+               placeholder="admin">
+
+        <label>Application Password</label>
+        <input type="password" name="wp_application_password" placeholder="Enter application password">
+        <p style="color:#64748b;font-size:0.8rem;margin-bottom:12px;">
+            Generated in WP Admin → Users → Profile → Application Passwords
+        </p>
+
+        <label>Post Status</label>
+        <select name="wp_post_status">
+            <option value="draft" {% if current.wp_post_status == 'draft' %}selected{% endif %}>Draft (recommended)</option>
+            <option value="publish" {% if current.wp_post_status == 'publish' %}selected{% endif %}>Publish (live)</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            💾 Save WordPress Settings
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>SFTP Export</h2>
+    <p style="color:#94a3b8;margin-bottom:16px;">Export check-ins as CSV + HTML files to a remote folder via SFTP. Pair with the PHP importer script on your Loopia WordPress site.</p>
+    <form method="POST" action="/admin/settings/sftp" style="max-width:600px;">
+        <label style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <input type="checkbox" name="sftp_enabled" style="width:20px;height:20px;margin:0;"
+                   {% if current.sftp_enabled %}checked{% endif %}>
+            <span style="font-size:1rem;color:#e2e8f0;">Enable SFTP Export</span>
+        </label>
+
+        <label>SFTP Server</label>
+        <input type="text" name="sftp_server" value="{{ current.sftp_server }}"
+               placeholder="ftp.yourdomain.com">
+
+        <label>SFTP Port</label>
+        <input type="number" name="sftp_port" value="{{ current.sftp_port or '22' }}" placeholder="22">
+
+        <label>SFTP Username</label>
+        <input type="text" name="sftp_username" value="{{ current.sftp_username }}"
+               placeholder="ftp_username">
+
+        <label>SFTP Password</label>
+        <input type="password" name="sftp_password" placeholder="Enter password">
+        <p style="color:#64748b;font-size:0.8rem;margin-bottom:12px;">
+            Your FTP/SFTP password from Loopia control panel
+        </p>
+
+        <label>Remote Folder Path</label>
+        <input type="text" name="sftp_remote_path" value="{{ current.sftp_remote_path }}"
+               placeholder="/public_html/checkpoint_exports" style="font-family:monospace;">
+        <p style="color:#64748b;font-size:0.8rem;margin-bottom:12px;">
+            Absolute path on the remote server where files will be uploaded
+        </p>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            💾 Save SFTP Settings
+        </button>
+    </form>
+</div>
+
+{% if error %}
+<div class="flash error">{{ error }}</div>
+{% endif %}
+{% if success %}
+<div class="flash success">{{ success }}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Custom Pages{% endblock %}
+
+{% block navbar %}
+<div class="navbar">
+    <div class="brand">📍 Checkpoint Admin</div>
+    <nav>
+        <a href="/admin">Dashboard</a>
+        <a href="/admin/users">Users</a>
+        <a href="/admin/checkpoints">Checkpoints</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/pages" style="color: #38bdf8;">Pages</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/admin/logout" style="color: #ef4444;">Logout</a>
+    </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <h1>Custom Pages ({{ pages|length }})</h1>
+    <button class="btn btn-primary" onclick="openModal('addModal')">+ Add Page</button>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>URL</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for page in pages %}
+            <tr>
+                <td><strong>{{ page.title }}</strong></td>
+                <td><a href="/page/{{ page.slug }}" target="_blank" style="color:#38bdf8;">/page/{{ page.slug }}</a></td>
+                <td>
+                    {% if page.is_visible %}
+                    <span style="background:#064e3b;color:#6ee7b7;padding:2px 8px;border-radius:4px;font-size:0.8rem;">Visible</span>
+                    {% else %}
+                    <span style="background:#451a03;color:#fdba74;padding:2px 8px;border-radius:4px;font-size:0.8rem;">Hidden</span>
+                    {% endif %}
+                </td>
+                <td style="color: #64748b; font-size: 0.85rem;">{{ page.created_at }}</td>
+                <td>
+                    <a href="/page/{{ page.slug }}" target="_blank" class="btn btn-sm btn-outline">View</a>
+                    <button class="btn btn-sm btn-outline" onclick='openEditModal({{ page | tojson }})'>Edit</button>
+                    <form method="POST" action="/admin/pages/{{ page.id }}/delete" style="display: inline;"
+                          onsubmit="return confirm('Delete this page?')">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            {% if not pages %}
+            <tr><td colspan="5" style="text-align: center; color: #64748b;">No custom pages yet.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Page Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <h3>Add New Page</h3>
+        <form method="POST" action="/admin/pages/add">
+            <label>Title *</label>
+            <input type="text" name="title" required placeholder="e.g. About Us">
+
+            <label>URL Slug *</label>
+            <input type="text" name="slug" required placeholder="e.g. about-us"
+                   pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                   title="Lowercase letters, numbers, and hyphens only">
+            <p style="color:#64748b;font-size:0.8rem;margin-bottom:8px;">
+                URL will be: <code>/page/[slug]</code>
+            </p>
+
+            <label>HTML Content *</label>
+            <textarea name="content" rows="10" required
+                      placeholder="<h1>Welcome!</h1><p>Your HTML content here...</p>"></textarea>
+
+            <label style="display:flex;align-items:center;gap:8px;margin-top:4px;cursor:pointer;">
+                <input type="checkbox" name="is_visible" checked style="width:18px;height:18px;">
+                <span>Visible on site</span>
+            </label>
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Page</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Page Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h3>Edit Page</h3>
+        <form id="editForm" method="POST">
+            <input type="hidden" id="editId">
+            <label>Title *</label>
+            <input type="text" id="editTitle" name="title" required>
+
+            <label>URL Slug *</label>
+            <input type="text" id="editSlug" name="slug" required
+                   pattern="[a-z0-9]+(?:-[a-z0-9]+)*">
+
+            <label>HTML Content *</label>
+            <textarea id="editContent" name="content" rows="10" required></textarea>
+
+            <label style="display:flex;align-items:center;gap:8px;margin-top:4px;cursor:pointer;">
+                <input type="checkbox" id="editVisible" name="is_visible" style="width:18px;height:18px;">
+                <span>Visible on site</span>
+            </label>
+
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function openEditModal(page) {
+    document.getElementById('editId').value = page.id;
+    document.getElementById('editTitle').value = page.title;
+    document.getElementById('editSlug').value = page.slug;
+    document.getElementById('editContent').value = page.content;
+    document.getElementById('editVisible').checked = page.is_visible == 1;
+    document.getElementById('editForm').action = `/admin/pages/${page.id}/edit`;
+    openModal('editModal');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', (e) => { if (e.target === el) el.classList.remove('active'); });
+});
+</script>
+{% endblock %}
